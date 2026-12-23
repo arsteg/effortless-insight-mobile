@@ -35,6 +35,7 @@ import {
   SUPPORT_EMAIL,
 } from '../../src/utils/appInfo';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
+import { canPurchaseInApp } from '../../src/utils/inAppPurchases';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 
@@ -135,14 +136,19 @@ export default function AboutScreen() {
             styles={styles}
             colors={COLORS}
           />
-          <View style={styles.divider} />
-          <LinkRow
-            icon={<Globe size={20} color={COLORS.gray[500]} />}
-            label={t('about.website')}
-            onPress={() => openUrl(WEBSITE_URL)}
-            styles={styles}
-            colors={COLORS}
-          />
+          {/* The website sells plans, so iOS gets no link to it (see canPurchaseInApp) */}
+          {canPurchaseInApp && (
+            <>
+              <View style={styles.divider} />
+              <LinkRow
+                icon={<Globe size={20} color={COLORS.gray[500]} />}
+                label={t('about.website')}
+                onPress={() => openUrl(WEBSITE_URL)}
+                styles={styles}
+                colors={COLORS}
+              />
+            </>
+          )}
         </View>
 
         <Text style={styles.copyright}>{copyrightLine()}</Text>

@@ -17,6 +17,7 @@ import { KeyRound, RefreshCw, CheckCircle, Clock } from 'lucide-react-native';
 
 import { useVerifyOtp, useResendOtp } from '../../src/hooks/useGstn';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
+import { ensureAiConsent } from '../../src/stores/aiConsentStore';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 import { useTranslation } from '../../src/hooks';
@@ -102,6 +103,8 @@ export default function GstnOtpScreen() {
     // Prevent race condition from multiple taps
     if (isVerifyingRef.current) return;
     if (!params.gstinId || otp.length !== 6 || isOtpExpired) return;
+    // Notices fetched from the GST portal are analysed by the AI provider (guideline 5.1.2(i)).
+    if (!(await ensureAiConsent())) return;
 
     isVerifyingRef.current = true;
     setError(null);

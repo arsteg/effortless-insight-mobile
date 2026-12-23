@@ -16,6 +16,7 @@ import {
 import * as Speech from 'expo-speech';
 
 import { assistantApi } from '../services/api/assistant';
+import { ensureAiConsent } from '../stores/aiConsentStore';
 
 export function useAssistantVoiceInput(onTranscript: (text: string) => void) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
@@ -25,6 +26,8 @@ export function useAssistantVoiceInput(onTranscript: (text: string) => void) {
 
   const start = useCallback(async () => {
     setError(null);
+    // Recordings are transcribed by the AI provider (guideline 5.1.2(i)).
+    if (!(await ensureAiConsent())) return;
     try {
       const permission = await AudioModule.requestRecordingPermissionsAsync();
       if (!permission.granted) {

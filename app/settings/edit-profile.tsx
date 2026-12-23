@@ -12,6 +12,8 @@ import {
   TouchableOpacity,
   Alert,
   KeyboardAvoidingView,
+  Image,
+  ActivityIndicator,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { User, Phone, Camera, X } from 'lucide-react-native';
@@ -21,7 +23,7 @@ import { Button, Input, LoadingSpinner } from '../../src/components/common';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
-import { useTranslation } from '../../src/hooks';
+import { useAvatarEditor, useTranslation } from '../../src/hooks';
 
 export default function EditProfileScreen() {
   const { t } = useTranslation();
@@ -30,6 +32,7 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const { user, refreshProfile } = useAuthStore();
   const { showToast } = useUIStore();
+  const { avatarBusy, handleChangeAvatar } = useAvatarEditor();
 
   const [name, setName] = useState(user?.name || '');
   const [mobile, setMobile] = useState(user?.mobile || '');
@@ -112,13 +115,24 @@ export default function EditProfileScreen() {
           {/* Avatar Section */}
           <View style={styles.avatarSection}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {name?.charAt(0).toUpperCase() || 'U'}
-              </Text>
+              {user?.avatarUrl ? (
+                <Image source={{ uri: user.avatarUrl }} style={styles.avatarImage} />
+              ) : (
+                <Text style={styles.avatarText}>
+                  {name?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              )}
+              {avatarBusy && (
+                <View style={styles.avatarBusy}>
+                  <ActivityIndicator color={COLORS.white} />
+                </View>
+              )}
             </View>
             <TouchableOpacity
               style={styles.changePhotoButton}
-              onPress={() => Alert.alert(t('settings.comingSoon'), t('settings.profilePhotoUploadWillBeAvailableSoon'))}
+              onPress={handleChangeAvatar}
+              disabled={avatarBusy}
+              accessibilityRole="button"
             >
               <Camera size={16} color={COLORS.primary} />
               <Text style={styles.changePhotoText}>{t('settings.changePhoto')}</Text>
@@ -222,6 +236,18 @@ const createStyles = (COLORS: Palette) =>
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: SPACING.md,
+    overflow: 'hidden',
+  },
+  // Fills the circle; overflow:hidden on `avatar` does the round masking.
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarBusy: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   avatarText: {
     fontSize: 40,

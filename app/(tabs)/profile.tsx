@@ -40,18 +40,12 @@ import {
   ExternalLink,
   CreditCard,
   Link2,
+  Sparkles,
 } from 'lucide-react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { useAuthStore, useOfflineStore, useUIStore } from '../../src/stores';
-import { usersApi, getApiErrorMessage } from '../../src/services/api';
-import {
-  takeAvatarPhoto,
-  pickAvatarFromLibrary,
-  permissionMessage,
-  AVATAR_MIME,
-  type AvatarPickResult,
-} from '../../src/services/avatar';
+import { useAiConsentStore } from '../../src/stores/aiConsentStore';
 import {
   getCacheSize,
   getCachedCount,
@@ -83,7 +77,7 @@ import {
 import type { OfflinePreferences } from '../../src/utils/offlinePreferences';
 import { pendingSummary, countByStatus } from '../../src/utils/pendingUploadPolicy';
 import type { PendingUpload } from '../../src/utils/pendingUploadPolicy';
-import { useTranslation } from '../../src/hooks';
+import { useAvatarEditor, useTranslation } from '../../src/hooks';
 import { Button, LoadingSpinner } from '../../src/components/common';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
 import { Languages } from 'lucide-react-native';
@@ -107,10 +101,12 @@ export default function ProfileScreen() {
     biometricAvailable,
     enableBiometric,
     disableBiometric,
-    refreshProfile,
   } = useAuthStore();
 
-  const [avatarBusy, setAvatarBusy] = useState(false);
+  const { avatarBusy, handleChangeAvatar } = useAvatarEditor();
+  const aiConsent = useAiConsentStore((state) => state.status);
+  const ensureAiConsent = useAiConsentStore((state) => state.ensureAiConsent);
+  const revokeAiConsent = useAiConsentStore((state) => state.revoke);
   const showToast = useUIStore((state) => state.showToast);
 
   const { queueTotal, clearAllCache, clearAllQueue, loadCacheStatus, loadQueueStatus } =
@@ -325,64 +321,6 @@ export default function ProfileScreen() {
     return <LoadingSpinner fullScreen />;
   }
 
-  /**
-   * Offer both sources, then upload. The picker's `allowsEditing` with a 1:1
-   * aspect gives the square crop; the circular mask is `avatar`'s overflow.
-   */
-  const handleChangeAvatar = () => {
-    const run = async (pick: () => Promise<AvatarPickResult>) => {
-      const picked = await pick();
-      if (picked.status === 'cancelled') return;
-      if (picked.status === 'permission-denied') {
-        Alert.alert('Permission needed', permissionMessage(picked.source), [
-          { text: 'Open Settings', onPress: () => Linking.openSettings() },
-          { text: 'Cancel', style: 'cancel' },
-        ]);
-        return;
-      }
-
-      setAvatarBusy(true);
-      try {
-        await usersApi.uploadAvatar({
-          uri: picked.uri,
-          type: AVATAR_MIME,
-          name: 'avatar.jpg',
-        });
-        // Re-read rather than patching locally: the server returns the stored
-        // URL, and the profile is shared with every other screen.
-        await refreshProfile();
-        showToast('success', t('profile.avatarUpdated'));
-      } catch (error) {
-        showToast('error', getApiErrorMessage(error));
-      } finally {
-        setAvatarBusy(false);
-      }
-    };
-
-    const options: Parameters<typeof Alert.alert>[2] = [
-      { text: t('profile.takePhoto'), onPress: () => void run(takeAvatarPhoto) },
-      { text: t('profile.chooseFromLibrary'), onPress: () => void run(pickAvatarFromLibrary) },
-    ];
-
-    if (user?.avatarUrl) {
-      options.push({
-        text: t('profile.removePhoto'),
-        style: 'destructive',
-        onPress: () => {
-          setAvatarBusy(true);
-          usersApi
-            .deleteAvatar()
-            .then(() => refreshProfile())
-            .then(() => showToast('success', t('profile.avatarRemoved')))
-            .catch((error) => showToast('error', getApiErrorMessage(error)))
-            .finally(() => setAvatarBusy(false));
-        },
-      });
-    }
-
-    options.push({ text: t('profile.cancel'), style: 'cancel' });
-    Alert.alert(t('profile.profilePhoto'), undefined, options);
-  };
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -538,6 +476,21 @@ export default function ProfileScreen() {
           onToggle={handleScreenProtection}
         />
         <Text style={styles.prefHint}>{t('profile.hideFromRecentsHint')}</Text>
+
+        {/* Consent to the third-party AI provider (guideline 5.1.2(i)); see aiConsentStore */}
+        <SettingToggle
+          icon={<Sparkles size={20} color={COLORS.gray[500]} />}
+          label="AI analysis (OpenAI)"
+          value={aiConsent === 'granted'}
+          onToggle={(enabled) => {
+            if (enabled) void ensureAiConsent();
+            else void revokeAiConsent();
+          }}
+        />
+        <Text style={styles.prefHint}>
+          Sends notice text, images and your questions to OpenAI to produce summaries, risk levels and
+          answers. Turn off to stop sending; AI features will ask again before use.
+        </Text>
       </View>
 
       {/* Storage Section */}

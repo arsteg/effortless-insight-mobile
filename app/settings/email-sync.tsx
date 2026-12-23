@@ -44,6 +44,7 @@ import {
   needsReconnect,
 } from '../../src/types/emailSync';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
+import { ensureAiConsent } from '../../src/stores/aiConsentStore';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 import { useTranslation } from '../../src/hooks';
@@ -72,6 +73,8 @@ export default function EmailSyncScreen() {
   }, [connectionResult, router, refetch]);
 
   const handleConnect = async (provider: 'gmail' | 'outlook') => {
+    // Synced notices are analysed by the AI provider (guideline 5.1.2(i)).
+    if (!(await ensureAiConsent())) return;
     try {
       // Use app scheme for redirect
       const redirectUri = 'effortlessinsight://settings/email-sync';

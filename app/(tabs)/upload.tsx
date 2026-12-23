@@ -53,6 +53,7 @@ import { useUploadNotice } from '../../src/hooks/useNotices';
 import { usePaywall } from '../../src/hooks/useBilling';
 import { LoadingSpinner, Button } from '../../src/components/common';
 import { PaywallModal } from '../../src/components/billing';
+import { ensureAiConsent } from '../../src/stores/aiConsentStore';
 import { CropEditor } from '../../src/components/scanner';
 import { shouldShowPagesReview, shouldShowPagesBadge, reorderPage } from '../../src/utils/scannerFlow';
 import { validateImportedFile } from '../../src/utils/fileImport';
@@ -435,6 +436,9 @@ export default function UploadScreen() {
       return;
     }
 
+    // Uploaded notices are analysed by the AI provider (guideline 5.1.2(i)).
+    if (!(await ensureAiConsent())) return;
+
     // Retrying must re-send THIS file, not fall back to the capture path.
     retryTargetRef.current = { kind: 'import', uri, name, contentType };
 
@@ -695,6 +699,9 @@ export default function UploadScreen() {
       setShowPaywall(true);
       return;
     }
+
+    // Uploaded notices are analysed by the AI provider (guideline 5.1.2(i)).
+    if (!(await ensureAiConsent())) return;
 
     // The capture path becomes the retry target, replacing any earlier import.
     retryTargetRef.current = { kind: 'capture' };

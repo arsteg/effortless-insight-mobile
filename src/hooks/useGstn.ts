@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUIStore } from '../stores/uiStore';
 import * as gstnApi from '../services/api/gstn';
 import type { GstnUpdateSettingsRequest } from '../types';
+import { neutralizePlanMessage } from '../utils/inAppPurchases';
 
 // Query key factory
 export const gstnKeys = {
@@ -18,6 +19,10 @@ export const gstnKeys = {
  * Extract error message from various error types
  */
 function getErrorMessage(error: unknown, defaultMessage: string): string {
+  return neutralizePlanMessage(readErrorMessage(error, defaultMessage));
+}
+
+function readErrorMessage(error: unknown, defaultMessage: string): string {
   if (error instanceof Error) {
     const apiError = error as any;
     if (apiError.response?.data?.errorMessage) {

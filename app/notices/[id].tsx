@@ -97,6 +97,7 @@ import {
 } from '../../src/utils/taskDisplay';
 import { SPACING, FONT_SIZES, BORDER_RADIUS, RISK_COLORS, STATUS_COLORS, PRIORITY_COLORS } from '../../src/utils/constants';
 import { formatCurrency, formatDate } from '../../src/utils/format';
+import { showsPlanGatedFeatures } from '../../src/utils/inAppPurchases';
 import { NoticeDetailDto, TaskDto, CommentResponseDto, DocumentRequestDto, DocumentRequestStatus, ResponseDto, NoticeResponseStatus, ActivityDto, CommentVisibility } from '../../src/types';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
@@ -451,7 +452,8 @@ export default function NoticeDetailScreen() {
 
   const tabs: { key: TabType; label: string; count?: number }[] = [
     { key: 'overview', label: 'Overview' },
-    { key: 'analysis', label: 'Analysis' },
+    // AI analysis is a paid-plan feature, so iOS leaves it out (see showsPlanGatedFeatures).
+    ...(showsPlanGatedFeatures ? [{ key: 'analysis' as const, label: 'Analysis' }] : []),
     { key: 'response', label: 'Response' },
     { key: 'tasks', label: 'Tasks', count: tasksData?.tasks.length },
     { key: 'comments', label: 'Comments', count: commentsData?.comments.length },
@@ -528,7 +530,7 @@ export default function NoticeDetailScreen() {
         {/* Tab Content */}
         <View style={styles.tabContent}>
           {activeTab === 'overview' && <OverviewTab notice={notice} />}
-          {activeTab === 'analysis' && <AnalysisTab notice={notice} />}
+          {showsPlanGatedFeatures && activeTab === 'analysis' && <AnalysisTab notice={notice} />}
           {activeTab === 'response' && (
             <ResponseTab response={latestResponse} noticeId={noticeId} />
           )}
@@ -771,7 +773,7 @@ function NoticeHeader({
               </Text>
             </View>
           )}
-          {notice.riskLevel && (
+          {showsPlanGatedFeatures && notice.riskLevel && (
             <View style={[styles.riskBadge, { backgroundColor: `${getRiskColor(notice.riskLevel)}1A` }]}>
               <View style={[styles.riskDot, { backgroundColor: getRiskColor(notice.riskLevel) }]} />
               <Text style={[styles.riskText, { color: getRiskColor(notice.riskLevel) }]}>
@@ -831,11 +833,15 @@ function NoticeHeader({
           </Text>
           <Text style={styles.statLabel}>{t('noticeDetail.deadline')}</Text>
         </View>
-        <View style={styles.statDivider} />
-        <View style={styles.statItem}>
-          <Text style={styles.statValue}>{notice.riskScore || '-'}</Text>
-          <Text style={styles.statLabel}>{t('noticeDetail.riskScore')}</Text>
-        </View>
+        {showsPlanGatedFeatures && (
+          <>
+            <View style={styles.statDivider} />
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{notice.riskScore || '-'}</Text>
+              <Text style={styles.statLabel}>{t('noticeDetail.riskScore')}</Text>
+            </View>
+          </>
+        )}
       </View>
 
       {hasExtraCharges && (

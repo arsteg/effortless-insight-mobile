@@ -17,6 +17,7 @@ import { Building2, FileCheck, Bell, Shield } from 'lucide-react-native';
 import { useAuthStore } from '../../src/stores';
 import { Button } from '../../src/components';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
+import { canPurchaseInApp, showsPlanGatedFeatures } from '../../src/utils/inAppPurchases';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 import { useTranslation } from '../../src/hooks';
@@ -32,11 +33,19 @@ const features = [
     title: 'Never Miss Deadlines',
     description: 'Get timely reminders for all your notice deadlines',
   },
-  {
-    icon: Shield,
-    title: 'AI-Powered Analysis',
-    description: 'Understand complex notices with intelligent analysis',
-  },
+  // AI analysis is a paid-plan feature that iOS does not show (see
+  // showsPlanGatedFeatures), so iOS describes a feature it does have instead.
+  showsPlanGatedFeatures
+    ? {
+        icon: Shield,
+        title: 'AI-Powered Analysis',
+        description: 'Understand complex notices with intelligent analysis',
+      }
+    : {
+        icon: Shield,
+        title: 'Secure by Design',
+        description: 'Face ID login, two-factor authentication and encrypted storage keep your tax data safe',
+      },
 ];
 
 export default function WelcomeScreen() {
@@ -85,13 +94,15 @@ export default function WelcomeScreen() {
           ))}
         </View>
 
-        {/* Trial Info */}
-        <View style={styles.trialInfo}>
-          <Text style={styles.trialTitle}>{t('onboarding.startYour14DayFreeTrial')}</Text>
-          <Text style={styles.trialDescription}>
-            No credit card required. Full access to all features.
-          </Text>
-        </View>
+        {/* Trial Info: the trial is the website's, so not on iOS (see canPurchaseInApp) */}
+        {canPurchaseInApp && (
+          <View style={styles.trialInfo}>
+            <Text style={styles.trialTitle}>{t('onboarding.startYour14DayFreeTrial')}</Text>
+            <Text style={styles.trialDescription}>
+              No credit card required. Full access to all features.
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* Bottom CTA */}

@@ -22,6 +22,7 @@ import { SupportTicketSummary, SupportTicketStatus } from '../../src/services/ap
 import { Button, LoadingSpinner, EmptyState } from '../../src/components/common';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
 import { t } from '../../src/i18n';
+import { canPurchaseInApp } from '../../src/utils/inAppPurchases';
 
 /** English fallback, used only when a status has no i18n entry. */
 const STATUS_LABELS: Record<SupportTicketStatus, string> = {
@@ -69,7 +70,11 @@ export default function SupportTicketsScreen() {
             type="custom"
             icon={<LifeBuoy size={48} color={COLORS.gray[300]} />}
             title="No tickets yet"
-            message="Stuck on something, found a problem, or have a billing question? Raise a ticket and a real person will reply."
+            message={
+              canPurchaseInApp
+                ? 'Stuck on something, found a problem, or have a billing question? Raise a ticket and a real person will reply.'
+                : 'Stuck on something or found a problem? Raise a ticket and a real person will reply.'
+            }
             actionLabel="New ticket"
             onAction={() => router.push('/support/new')}
           />

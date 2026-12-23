@@ -10,3 +10,4 @@ export * from './useOrganization';
 export * from './useTranslation';
 export * from './useGstn';
 export * from './useEmailSync';
+export * from './useAvatarEditor';

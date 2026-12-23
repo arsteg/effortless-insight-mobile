@@ -21,6 +21,8 @@ jest.mock('../../src/hooks/useEmailSync', () => ({
   useInitiateEmailConnection: () => ({ mutateAsync: mockInitiate, isPending: false }),
   useTriggerEmailSync: () => ({ mutate: jest.fn() }), useDisconnectEmail: () => ({ mutate: jest.fn() }),
 }));
+const mockEnsureAiConsent = jest.fn();
+jest.mock('../../src/stores/aiConsentStore', () => ({ ensureAiConsent: () => mockEnsureAiConsent() }));
 jest.mock('../../src/theme/useTheme', () => {
   const palette = require('../../src/theme/palettes').LIGHT_PALETTE;
   return { useColors: () => palette, useThemedStyles: (factory: Function) => factory(palette) };
@@ -28,7 +30,12 @@ jest.mock('../../src/theme/useTheme', () => {
 
 jest.setTimeout(30000);
 
-beforeEach(() => { jest.clearAllMocks(); mockResult = undefined; jest.spyOn(Alert, 'alert').mockImplementation(() => {}); });
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockResult = undefined;
+  mockEnsureAiConsent.mockResolvedValue(true);
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+});
 
 test('opens the backend authorization URL and handles a safe app return', async () => {
   mockInitiate.mockResolvedValue({ success: true, authorizationUrl: 'https://accounts.example.test/authorize' });
@@ -38,6 +45,15 @@ test('opens the backend authorization URL and handles a safe app return', async 
   await waitFor(() => expect(WebBrowser.openAuthSessionAsync).toHaveBeenCalledWith('https://accounts.example.test/authorize', 'effortlessinsight://settings/email-sync'));
   expect(mockInitiate).toHaveBeenCalledWith({ provider: 'gmail', redirectUri: 'effortlessinsight://settings/email-sync' });
   expect(mockRefetch).toHaveBeenCalled();
+});
+
+test('does not connect a mailbox until AI processing is allowed', async () => {
+  mockEnsureAiConsent.mockResolvedValue(false);
+  await render(<EmailSyncScreen />);
+  await fireEvent.press(screen.getByText('Gmail'));
+  await waitFor(() => expect(mockEnsureAiConsent).toHaveBeenCalled());
+  expect(mockInitiate).not.toHaveBeenCalled();
+  expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
 });
 
 test('cold-start denial shows guidance and clears the callback result', async () => {

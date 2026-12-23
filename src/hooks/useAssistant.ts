@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { assistantApi } from '../services/api/assistant';
 import { getApiErrorMessage } from '../services/api/client';
+import { ensureAiConsent } from '../stores/aiConsentStore';
 import {
   AssistantClientContext,
   AssistantMessageDto,
@@ -77,12 +78,16 @@ export function useAssistantChat(clientContext?: AssistantClientContext) {
   });
 
   const sendMessage = useCallback(
-    (content: string) => {
+    /** Resolves false when nothing was sent (empty, busy, or AI consent declined). */
+    async (content: string): Promise<boolean> => {
       const trimmed = content.trim();
-      if (!trimmed || sendMutation.isPending) return;
+      if (!trimmed || sendMutation.isPending) return false;
+      // Questions are answered by the AI provider (guideline 5.1.2(i)).
+      if (!(await ensureAiConsent())) return false;
       setError(null);
       setPending({ userContent: trimmed, inFlight: true });
       sendMutation.mutate(trimmed);
+      return true;
     },
     [sendMutation]
   );

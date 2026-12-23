@@ -20,7 +20,7 @@ import { useCurrentSubscription } from '../../src/hooks/useBilling';
 import { useAuthStore } from '../../src/stores';
 import { LoadingSpinner, EmptyState } from '../../src/components/common';
 import { SPACING, FONT_SIZES, BORDER_RADIUS, RISK_COLORS } from '../../src/utils/constants';
-import { canPurchaseInApp } from '../../src/utils/inAppPurchases';
+import { canPurchaseInApp, showsPlanGatedFeatures } from '../../src/utils/inAppPurchases';
 import { formatCurrency } from '../../src/utils/format';
 import { format, differenceInDays } from 'date-fns';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
@@ -219,8 +219,8 @@ export default function DashboardScreen() {
         )}
       </View>
 
-      {/* Usage Summary */}
-      {subscriptionData?.usage && (
+      {/* Usage Summary — plan limits, so not on iOS (see canPurchaseInApp) */}
+      {canPurchaseInApp && subscriptionData?.usage && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>{t('dashboard.usage')}</Text>
@@ -340,7 +340,7 @@ function NoticeCard({
 
   return (
     <TouchableOpacity style={styles.noticeCard} onPress={onPress} activeOpacity={0.85}>
-      <View style={[styles.noticeRail, { backgroundColor: getRiskColor(notice.riskLevel) }]} />
+      <View style={[styles.noticeRail, { backgroundColor: getRiskColor(showsPlanGatedFeatures ? notice.riskLevel : undefined) }]} />
       <View style={styles.noticeIcon}>
         <FileText color={COLORS.primary} size={22} />
       </View>

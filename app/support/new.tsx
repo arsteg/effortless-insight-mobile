@@ -18,11 +18,13 @@ import { useCreateSupportTicket } from '../../src/hooks/useSupport';
 import { SupportTicketCategory } from '../../src/services/api/support';
 import { Button, Input } from '../../src/components/common';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
+import { canPurchaseInApp } from '../../src/utils/inAppPurchases';
 
 const CATEGORIES: { value: SupportTicketCategory; label: string }[] = [
   { value: 'question', label: 'Question' },
   { value: 'problem', label: 'Problem / bug' },
-  { value: 'billing', label: 'Billing' },
+  // iOS shows nothing about plans or payment (see canPurchaseInApp).
+  ...(canPurchaseInApp ? [{ value: 'billing' as const, label: 'Billing' }] : []),
   { value: 'feature_request', label: 'Feature request' },
   { value: 'other', label: 'Other' },
 ];

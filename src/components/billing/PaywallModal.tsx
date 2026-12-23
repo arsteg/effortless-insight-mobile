@@ -89,8 +89,8 @@ export function PaywallModal({ visible, paywall, onClose, onUpgrade }: PaywallMo
               {/* Message */}
               <Text style={styles.message}>{paywall.message}</Text>
 
-              {/* Usage Info */}
-              {paywall.limit !== null && (
+              {/* Usage Info — plan limits, so not on iOS (see canPurchaseInApp) */}
+              {canPurchaseInApp && paywall.limit !== null && (
                 <View style={styles.usageContainer}>
                   <View style={styles.usageBar}>
                     <View style={[styles.usageProgress, { width: '100%' }]} />

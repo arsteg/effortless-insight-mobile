@@ -19,7 +19,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { showsPlanGatedFeatures } from '../src/utils/inAppPurchases';
 import {
   ArrowRight,
   Bot,
@@ -62,7 +63,16 @@ const SUGGESTED_QUESTIONS = [
 const AI_DISCLAIMER =
   'AI-generated for guidance only — not legal or tax advice. Verify details with your CA.';
 
-export default function AssistantScreen() {
+export default function AssistantRoute() {
+  // The entry points are hidden on iOS (see showsPlanGatedFeatures); this also
+  // catches deep links that would otherwise open the assistant.
+  if (!showsPlanGatedFeatures) {
+    return <Redirect href="/" />;
+  }
+  return <AssistantScreen />;
+}
+
+function AssistantScreen() {
   const styles = useThemedStyles(createStyles);
   const COLORS = useColors();
   const params = useLocalSearchParams<{ noticeId?: string; route?: string }>();
@@ -116,7 +126,10 @@ export default function AssistantScreen() {
     const content = input.trim();
     if (!content || isSending) return;
     setInput('');
-    sendMessage(content);
+    // Put the question back if it was not sent (e.g. AI consent declined).
+    void sendMessage(content).then((sent) => {
+      if (!sent) setInput(content);
+    });
   };
 
   type ListItem =

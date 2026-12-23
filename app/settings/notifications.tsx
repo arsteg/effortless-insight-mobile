@@ -43,6 +43,7 @@ import {
 } from '../../src/services/pushNotifications';
 import { pushRowState, registrationMessage } from '../../src/utils/notificationPriming';
 import { useUIStore } from '../../src/stores';
+import { TimePickerSheet } from '../../src/components/common';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
 import type { NotificationChannelPreferences, NotificationType } from '../../src/types/notification';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
@@ -195,6 +196,18 @@ export default function NotificationSettingsScreen() {
     [updatePreferences]
   );
 
+  const [editingQuietTime, setEditingQuietTime] = useState<'start' | 'end' | null>(null);
+
+  const handleQuietTimeSelect = useCallback(
+    (time: string) => {
+      updatePreferences.mutate({
+        quietHours: editingQuietTime === 'end' ? { endTime: time } : { startTime: time },
+      });
+      setEditingQuietTime(null);
+    },
+    [editingQuietTime, updatePreferences]
+  );
+
   const handleDailyDigestToggle = useCallback(
     (enabled: boolean) => {
       updatePreferences.mutate({
@@ -292,13 +305,32 @@ export default function NotificationSettingsScreen() {
             onValueChange={handleQuietHoursToggle}
           />
           {preferences?.quietHours?.enabled && (
-            <SettingRow
-              icon={<Clock color={COLORS.gray[400]} size={20} />}
-              title={t('settings.schedule')}
-              subtitle={`${preferences.quietHours.startTime || '22:00'} - ${preferences.quietHours.endTime || '08:00'}`}
-              onPress={() => Alert.alert(t('settings.comingSoon'), t('settings.timePickerWillBeAdded'))}
-            />
+            <>
+              <SettingRow
+                icon={<Clock color={COLORS.gray[400]} size={20} />}
+                title="Starts"
+                subtitle={preferences.quietHours.startTime || '22:00'}
+                onPress={() => setEditingQuietTime('start')}
+              />
+              <SettingRow
+                icon={<Clock color={COLORS.gray[400]} size={20} />}
+                title="Ends"
+                subtitle={preferences.quietHours.endTime || '07:00'}
+                onPress={() => setEditingQuietTime('end')}
+              />
+            </>
           )}
+          <TimePickerSheet
+            visible={editingQuietTime !== null}
+            title={editingQuietTime === 'end' ? 'Quiet hours end' : 'Quiet hours start'}
+            value={
+              editingQuietTime === 'end'
+                ? preferences?.quietHours?.endTime || '07:00'
+                : preferences?.quietHours?.startTime || '22:00'
+            }
+            onClose={() => setEditingQuietTime(null)}
+            onSelect={handleQuietTimeSelect}
+          />
         </SettingSection>
 
         {/* Digests */}

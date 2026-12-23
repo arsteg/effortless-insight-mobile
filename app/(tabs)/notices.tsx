@@ -24,6 +24,7 @@ import { SPACING, FONT_SIZES, BORDER_RADIUS, RISK_COLORS, STATUS_COLORS, PRIORIT
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 import { useTranslation } from '../../src/hooks';
+import { showsPlanGatedFeatures } from '../../src/utils/inAppPurchases';
 
 /** Built per render so the labels follow the active language. */
 const statusOptions = (
@@ -334,7 +335,9 @@ function NoticeCard({
   const SourceIcon = sourceConfig.icon;
 
   const statusColor = getStatusColor(notice.status);
-  const riskColor = getRiskColor(notice.riskLevel);
+  // Risk level is AI output, a paid-plan feature, so iOS leaves it out (see showsPlanGatedFeatures).
+  const riskLevel = showsPlanGatedFeatures ? notice.riskLevel : undefined;
+  const riskColor = getRiskColor(riskLevel);
   const priorityColor = getPriorityColor(notice.priority);
 
   // Deadline tone: overdue = coral, due today/≤3 = amber, else comfortable mint.
@@ -411,11 +414,11 @@ function NoticeCard({
         )}
 
         {/* Risk pill */}
-        {notice.riskLevel && (
+        {riskLevel && (
           <View style={[styles.riskBadge, { backgroundColor: `${riskColor}1A` }]}>
             <View style={[styles.riskDot, { backgroundColor: riskColor }]} />
             <Text style={[styles.riskText, { color: riskColor }]}>
-              {t('notices.riskBadge', { value: t(`analysis.priority.${notice.riskLevel}`) })}
+              {t('notices.riskBadge', { value: t(`analysis.priority.${riskLevel}`) })}
             </Text>
           </View>
         )}

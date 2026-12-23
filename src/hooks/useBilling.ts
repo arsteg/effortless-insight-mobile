@@ -442,7 +442,9 @@ export function usePaywall(action: PaywallAction): {
         currentUsage: 0,
         limit: null,
         suggestedPlan: null,
-        message: "We couldn't verify your plan limits. Please check your connection and try again.",
+        message: canPurchaseInApp
+          ? "We couldn't verify your plan limits. Please check your connection and try again."
+          : "We couldn't check your account. Please check your connection and try again.",
       },
       refetch,
     };
@@ -464,7 +466,9 @@ export function usePaywall(action: PaywallAction): {
     suggestedPlan: data.suggestedPlan,
     // The server's reason can say "Please upgrade your plan" — a purchase call to
     // action iOS must not show (see canPurchaseInApp).
-    message: (canPurchaseInApp && data.reason) || 'You have reached your plan limit.',
+    message: canPurchaseInApp
+      ? data.reason || 'You have reached your plan limit.'
+      : 'You have reached the limit for this action on your account.',
   };
 
   return {

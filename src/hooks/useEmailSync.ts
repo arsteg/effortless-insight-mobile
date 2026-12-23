@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUIStore } from '../stores/uiStore';
 import * as emailSyncApi from '../services/api/emailSync';
 import type { EmailAccountSettingsRequest, EmailConnectCallbackRequest } from '../types/emailSync';
+import { neutralizePlanMessage } from '../utils/inAppPurchases';
 
 // Query key factory
 export const emailSyncKeys = {
@@ -19,6 +20,10 @@ export const emailSyncKeys = {
  * Extract error message from various error types
  */
 function getErrorMessage(error: unknown, defaultMessage: string): string {
+  return neutralizePlanMessage(readErrorMessage(error, defaultMessage));
+}
+
+function readErrorMessage(error: unknown, defaultMessage: string): string {
   if (error instanceof Error) {
     const apiError = error as any;
     if (apiError.response?.data?.data?.errorMessage) return apiError.response.data.data.errorMessage;

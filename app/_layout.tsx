@@ -37,6 +37,7 @@ import { useTranslation } from '../src/hooks';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { notificationKeys } from '../src/hooks/useNotifications';
 import { useHasFeature } from '../src/hooks/useBilling';
+import { showsPlanGatedFeatures } from '../src/utils/inAppPurchases';
 
 // Prevent splash screen from auto-hiding
 SplashScreen.preventAutoHideAsync();
@@ -47,7 +48,8 @@ function NoticeAssistantButton({ noticeId }: { noticeId?: string }) {
   // Hidden on plans without AI features (backend enforces the same gate).
   const hasAiFeatures = useHasFeature('ai_explanation');
 
-  if (!hasAiFeatures) return null;
+  // iOS shows no plan-gated features (see showsPlanGatedFeatures).
+  if (!showsPlanGatedFeatures || !hasAiFeatures) return null;
 
   return (
     <TouchableOpacity

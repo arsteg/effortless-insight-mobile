@@ -6,6 +6,7 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'ax
 import { API_BASE_URL, API_CONFIG } from '../../utils/constants';
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from '../storage/secure';
 import { ApiErrorResponse } from '../../types';
+import { neutralizePlanMessage } from '../../utils/inAppPurchases';
 
 // Create axios instance
 export const apiClient: AxiosInstance = axios.create({
@@ -166,6 +167,10 @@ function isTimeoutError(error: AxiosError): boolean {
 }
 
 export function getApiErrorMessage(error: unknown): string {
+  return neutralizePlanMessage(readApiErrorMessage(error));
+}
+
+function readApiErrorMessage(error: unknown): string {
   if (isApiError(error)) {
     // No response at all: the request never left the device or never arrived.
     // Without this branch, users saw axios' raw "Network Error" string.

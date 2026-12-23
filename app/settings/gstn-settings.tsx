@@ -32,6 +32,7 @@ import {
 } from '../../src/hooks/useGstn';
 import { getStatusLabel, canSync } from '../../src/types';
 import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
+import { ensureAiConsent } from '../../src/stores/aiConsentStore';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 import { useTranslation } from '../../src/hooks';
@@ -101,6 +102,8 @@ export default function GstnSettingsScreen() {
 
   const handleSync = async () => {
     if (!params.gstinId) return;
+    // Fetched notices are analysed by the AI provider (guideline 5.1.2(i)).
+    if (!(await ensureAiConsent())) return;
     triggerSync.mutate(params.gstinId);
   };
 

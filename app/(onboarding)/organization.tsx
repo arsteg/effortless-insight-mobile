@@ -35,6 +35,7 @@ import { SPACING, FONT_SIZES, BORDER_RADIUS } from '../../src/utils/constants';
 import { useColors, useThemedStyles } from '../../src/theme/useTheme';
 import type { Palette } from '../../src/theme/palettes';
 import { useTranslation } from '../../src/hooks';
+import { neutralizePlanMessage } from '../../src/utils/inAppPurchases';
 import {
   INDIAN_STATES,
   INDUSTRY_OPTIONS,
@@ -154,7 +155,9 @@ export default function OrganizationScreen() {
 
       router.replace('/(onboarding)/complete');
     } catch (error: any) {
-      const message = error?.response?.data?.message || error?.message || 'Failed to create organization';
+      const message = neutralizePlanMessage(
+        error?.response?.data?.message || error?.message || 'Failed to create organization'
+      );
 
       // Handle specific errors
       if (message.includes('GSTIN_EXISTS')) {
